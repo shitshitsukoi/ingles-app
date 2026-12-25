@@ -40,7 +40,7 @@ async function baixar(c,tenho){var j=await post(c,{op:'app',tenho:tenho||''});if
 async function primeiraSync(c){
  var j=await post(c,{op:'sync',docs:{}});if(!j.ok)throw new Error(msgErro(j));
  // só substitui quando o do Drive é mais novo; se o do aparelho for mais novo, ele fica e vai na próxima sincronização
- ['app/estado','app/fonemas'].forEach(function(p){var s=j.docs&&j.docs[p],l=null;try{l=JSON.parse(localStorage.getItem('pwa-doc:'+p)||'null')}catch(e){}
+ ['app/estado','app/fonemas','app/caixa'].forEach(function(p){var s=j.docs&&j.docs[p],l=null;try{l=JSON.parse(localStorage.getItem('pwa-doc:'+p)||'null')}catch(e){}
   if(s&&s.data&&(!l||!l.data||s.mt>l.mt))localStorage.setItem('pwa-doc:'+p,JSON.stringify(s));else if(l&&l.data)localStorage.setItem('pwa-pend','1')});
  localStorage.setItem('pwa-synced','1');localStorage.setItem('pwa-last',String(Date.now()));
 }

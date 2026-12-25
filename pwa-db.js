@@ -10,7 +10,7 @@
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){window.PWA_RECONF()});else setTimeout(function(){window.PWA_RECONF()},0);
  }
  if(window.claude&&window.claude.__pwa){listen();return}
- var P='pwa-doc:',PATHS=['app/estado','app/fonemas'],L={},timer=null,busy=false,again=false;
+ var P='pwa-doc:',PATHS=['app/estado','app/fonemas','app/caixa'],L={},timer=null,busy=false,again=false;
  function cfg(){try{return JSON.parse(localStorage.getItem('pwa-cfg')||'null')}catch(e){return null}}
  function synced(){return localStorage.getItem('pwa-synced')==='1'}
  function rd(p){try{return JSON.parse(localStorage.getItem(P+p)||'null')}catch(e){return null}}
