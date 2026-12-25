@@ -27,6 +27,8 @@ var K='pwa-bundle',KV='pwa-bundle-v';
 function cfg(){try{return JSON.parse(localStorage.getItem('pwa-cfg')||'null')}catch(e){return null}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function start(html){
+ // se a casca ainda está sendo lida, document.write acrescenta em vez de trocar a página: espera terminar
+ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){start(html)},0)});return}
  var inj='<meta name="theme-color" content="#262624"><link rel="manifest" href="manifest.webmanifest"><script src="pwa-db.js"><\/script><script>window.__PWA=1<\/script>';
  html=html.replace(/<head([^>]*)>/i,function(m){return m+inj});
  document.open();document.write(html);document.close();
