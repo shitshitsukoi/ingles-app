@@ -17,7 +17,6 @@ input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px
 button{margin-top:18px;padding:10px 18px;border-radius:999px;border:0;background:#5b9cf5;color:#111;font-weight:600;font-size:16px}
 #msg{margin-top:14px}
 </style>
-<script src="pwa-db.js"></script>
 </head>
 <body>
 <main id="m"><h1>Carregando…</h1></main>
@@ -32,9 +31,14 @@ function start(html){
  html=html.replace(/<head([^>]*)>/i,function(m){return m+inj});
  document.open();document.write(html);document.close();
 }
-async function baixar(c,tenho){
- var u=c.url+(c.url.indexOf('?')<0?'?':'&')+'op=app&senha='+encodeURIComponent(c.senha)+(tenho?'&tenho='+encodeURIComponent(tenho):'');
- var r=await fetch(u);var j=await r.json();if(!j.ok)throw new Error(j.erro==='senha'?'Senha errada.':j.erro||'erro');return j;
+function post(c,o){o.senha=c.senha;return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o)}).then(function(r){if(!r.ok)throw new Error('o script respondeu com erro '+r.status+'.');return r.json()})}
+function msgErro(j){return j.erro==='senha'?'Senha errada.':j.erro||'erro'}
+async function baixar(c,tenho){var j=await post(c,{op:'app',tenho:tenho||''});if(!j.ok)throw new Error(msgErro(j));return j}
+// primeira sincronização: o progresso vem do Drive ANTES de abrir as aulas (assim nada estudado aqui é apagado depois)
+async function primeiraSync(c){
+ var j=await post(c,{op:'sync',docs:{}});if(!j.ok)throw new Error(msgErro(j));
+ ['app/estado','app/fonemas'].forEach(function(p){var s=j.docs&&j.docs[p];if(s&&s.data)localStorage.setItem('pwa-doc:'+p,JSON.stringify(s))});
+ localStorage.setItem('pwa-synced','1');localStorage.setItem('pwa-last',String(Date.now()));
 }
 function setup(erro){
  var c=cfg()||{};
@@ -46,16 +50,20 @@ function setup(erro){
   var n={url:document.getElementById('u').value.trim(),senha:document.getElementById('s').value};
   if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(n.url)){document.getElementById('msg').textContent='O endereço precisa começar com https://script.google.com/ e terminar em /exec.';return}
   document.getElementById('msg').textContent='Testando…';
-  try{var j=await baixar(n,'');localStorage.setItem('pwa-cfg',JSON.stringify(n));localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);location.reload()}
+  try{var j=await baixar(n,'');await primeiraSync(n);localStorage.setItem('pwa-cfg',JSON.stringify(n));localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);location.reload()}
   catch(e){document.getElementById('msg').textContent='Não conectou: '+(e.message||e)+' Confira o endereço, a senha e se você tem internet.'}
  };
 }
 (async function(){
  var c=cfg(),html=localStorage.getItem(K),v=localStorage.getItem(KV);
  if(!c){setup();return}
+ if(localStorage.getItem('pwa-synced')!=='1'){
+  // sem a primeira sincronização as aulas não abrem
+  try{await primeiraSync(c)}catch(e){setup('Ainda não consegui buscar seu progresso no Drive: '+(e.message||e)+' As aulas só abrem depois disso, para nada se perder. Precisa de internet.');return}
+ }
  if(html){
   // abre na hora com a versão guardada; procura atualização em segundo plano (vale na próxima abertura)
-  if(navigator.onLine)baixar(c,v).then(function(j){if(j&&!j.igual&&j.html){localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);localStorage.setItem('pwa-nova','1')}}).catch(function(){});
+  if(navigator.onLine)baixar(c,v).then(function(j){if(j&&!j.igual&&j.html){localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v)}}).catch(function(){});
   start(html);return;
  }
  try{var j=await baixar(c,'');localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);start(j.html)}
