@@ -1,5 +1,5 @@
-// Guarda a casca e os sons para funcionar sem internet. Não guarda nada do script do Google.
-var C='ingles-v3',BASE=['./','index.html','pwa-db.js','manifest.webmanifest','icon-192.png','icon-512.png'];
+// Guarda a casca e todos os sons dos fonemas já na instalação, para funcionar sem internet. Não guarda nada do script do Google.
+var C='ingles-v4',BASE=['./','index.html','pwa-db.js','manifest.webmanifest','icon-192.png','icon-512.png','som/ae-eh.json','som/ah-ae.json','som/d-j.json','som/dh.json','som/ed.json','som/er.json','som/fim.json','som/h-r.json','som/ih-iy.json','som/l-fim.json','som/m-n.json','som/oh-aw.json','som/s-ini.json','som/schwa.json','som/t-ch.json','som/th.json','som/uh-uw.json','som/z-s.json'];
 self.addEventListener('install',function(e){e.waitUntil(caches.open(C).then(function(c){return c.addAll(BASE)}).then(function(){return self.skipWaiting()}))});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k!==C}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
 self.addEventListener('fetch',function(e){
