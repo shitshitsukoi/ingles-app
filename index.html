@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#262624">
+<title>Inglês</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+body{margin:0;background:#262624;color:#f0eee6;font:16px/1.5 system-ui,sans-serif}
+main{max-width:520px;margin:0 auto;padding:32px 20px}
+h1{font-size:24px;margin:0 0 8px}
+p{color:#c9c6bc}
+label{display:block;margin:16px 0 4px;font-size:14px}
+input{width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #55534e;background:#32312e;color:#f0eee6;font-size:16px}
+button{margin-top:18px;padding:10px 18px;border-radius:999px;border:0;background:#5b9cf5;color:#111;font-weight:600;font-size:16px}
+#msg{margin-top:14px}
+</style>
+<script src="pwa-db.js"></script>
+</head>
+<body>
+<main id="m"><h1>Carregando…</h1></main>
+<script>
+// Casca pública do app: o conteúdo vem do Google Drive do dono, pelo script dele, e fica guardado no aparelho para funcionar sem internet.
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+var K='pwa-bundle',KV='pwa-bundle-v';
+function cfg(){try{return JSON.parse(localStorage.getItem('pwa-cfg')||'null')}catch(e){return null}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function start(html){
+ var inj='<meta name="theme-color" content="#262624"><link rel="manifest" href="manifest.webmanifest"><script src="pwa-db.js"><\/script><script>window.__PWA=1<\/script>';
+ html=html.replace(/<head([^>]*)>/i,function(m){return m+inj});
+ document.open();document.write(html);document.close();
+}
+async function baixar(c,tenho){
+ var u=c.url+(c.url.indexOf('?')<0?'?':'&')+'op=app&senha='+encodeURIComponent(c.senha)+(tenho?'&tenho='+encodeURIComponent(tenho):'');
+ var r=await fetch(u);var j=await r.json();if(!j.ok)throw new Error(j.erro==='senha'?'Senha errada.':j.erro||'erro');return j;
+}
+function setup(erro){
+ var c=cfg()||{};
+ document.getElementById('m').innerHTML='<h1>Configurar o app</h1><p>Cole o endereço do seu script do Google e a senha que você colocou nele. Isso fica só neste aparelho.</p>'+
+ '<label for="u">Endereço do script (termina em /exec)</label><input id="u" value="'+esc(c.url||'')+'" autocomplete="off">'+
+ '<label for="s">Senha</label><input id="s" type="password" value="'+esc(c.senha||'')+'" autocomplete="off">'+
+ '<button id="ok">Conectar</button><p id="msg">'+(erro?esc(erro):'')+'</p>';
+ document.getElementById('ok').onclick=async function(){
+  var n={url:document.getElementById('u').value.trim(),senha:document.getElementById('s').value};
+  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(n.url)){document.getElementById('msg').textContent='O endereço precisa começar com https://script.google.com/ e terminar em /exec.';return}
+  document.getElementById('msg').textContent='Testando…';
+  try{var j=await baixar(n,'');localStorage.setItem('pwa-cfg',JSON.stringify(n));localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);location.reload()}
+  catch(e){document.getElementById('msg').textContent='Não conectou: '+(e.message||e)+' Confira o endereço, a senha e se você tem internet.'}
+ };
+}
+(async function(){
+ var c=cfg(),html=localStorage.getItem(K),v=localStorage.getItem(KV);
+ if(!c){setup();return}
+ if(html){
+  // abre na hora com a versão guardada; procura atualização em segundo plano (vale na próxima abertura)
+  if(navigator.onLine)baixar(c,v).then(function(j){if(j&&!j.igual&&j.html){localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);localStorage.setItem('pwa-nova','1')}}).catch(function(){});
+  start(html);return;
+ }
+ try{var j=await baixar(c,'');localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);start(j.html)}
+ catch(e){setup('Não consegui baixar o app: '+(e.message||e)+' Na primeira vez é preciso internet.')}
+})();
+</script>
+</body>
+</html>
