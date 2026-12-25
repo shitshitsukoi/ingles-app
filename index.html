@@ -37,7 +37,9 @@ async function baixar(c,tenho){var j=await post(c,{op:'app',tenho:tenho||''});if
 // primeira sincronização: o progresso vem do Drive ANTES de abrir as aulas (assim nada estudado aqui é apagado depois)
 async function primeiraSync(c){
  var j=await post(c,{op:'sync',docs:{}});if(!j.ok)throw new Error(msgErro(j));
- ['app/estado','app/fonemas'].forEach(function(p){var s=j.docs&&j.docs[p];if(s&&s.data)localStorage.setItem('pwa-doc:'+p,JSON.stringify(s))});
+ // só substitui quando o do Drive é mais novo; se o do aparelho for mais novo, ele fica e vai na próxima sincronização
+ ['app/estado','app/fonemas'].forEach(function(p){var s=j.docs&&j.docs[p],l=null;try{l=JSON.parse(localStorage.getItem('pwa-doc:'+p)||'null')}catch(e){}
+  if(s&&s.data&&(!l||!l.data||s.mt>l.mt))localStorage.setItem('pwa-doc:'+p,JSON.stringify(s));else if(l&&l.data)localStorage.setItem('pwa-pend','1')});
  localStorage.setItem('pwa-synced','1');localStorage.setItem('pwa-last',String(Date.now()));
 }
 function setup(erro){
@@ -45,18 +47,21 @@ function setup(erro){
  document.getElementById('m').innerHTML='<h1>Configurar o app</h1><p>Cole o endereço do seu script do Google e a senha que você colocou nele. Isso fica só neste aparelho.</p>'+
  '<label for="u">Endereço do script (termina em /exec)</label><input id="u" value="'+esc(c.url||'')+'" autocomplete="off">'+
  '<label for="s">Senha</label><input id="s" type="password" value="'+esc(c.senha||'')+'" autocomplete="off">'+
- '<button id="ok">Conectar</button><p id="msg">'+(erro?esc(erro):'')+'</p>';
+ '<button id="ok">Conectar</button>'+(localStorage.getItem('pwa-reconf')==='1'?' <button id="cancel" style="background:#55534e;color:#f0eee6">Cancelar</button>':'')+'<p id="msg">'+(erro?esc(erro):'')+'</p>';
  document.getElementById('ok').onclick=async function(){
   var n={url:document.getElementById('u').value.trim(),senha:document.getElementById('s').value};
   if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(n.url)){document.getElementById('msg').textContent='O endereço precisa começar com https://script.google.com/ e terminar em /exec.';return}
   document.getElementById('msg').textContent='Testando…';
-  try{var j=await baixar(n,'');await primeiraSync(n);localStorage.setItem('pwa-cfg',JSON.stringify(n));localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);location.reload()}
+  try{var j=await baixar(n,'');await primeiraSync(n);localStorage.removeItem('pwa-reconf');localStorage.setItem('pwa-cfg',JSON.stringify(n));localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);location.reload()}
   catch(e){document.getElementById('msg').textContent='Não conectou: '+(e.message||e)+' Confira o endereço, a senha e se você tem internet.'}
  };
+ var cb=document.getElementById('cancel');if(cb)cb.onclick=function(){localStorage.removeItem('pwa-reconf');location.reload()};
 }
 (async function(){
  var c=cfg(),html=localStorage.getItem(K),v=localStorage.getItem(KV);
  if(!c){setup();return}
+ // botão "Trocar endereço ou senha" (em Mais): nada é apagado; só a conexão muda
+ if(localStorage.getItem('pwa-reconf')==='1'){setup('Troque o endereço ou a senha. Nada do seu progresso é apagado.');return}
  if(localStorage.getItem('pwa-synced')!=='1'){
   // sem a primeira sincronização as aulas não abrem
   try{await primeiraSync(c)}catch(e){setup('Ainda não consegui buscar seu progresso no Drive: '+(e.message||e)+' As aulas só abrem depois disso, para nada se perder. Precisa de internet.');return}

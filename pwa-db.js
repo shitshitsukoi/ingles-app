@@ -7,6 +7,7 @@
   addEventListener('offline',function(){window.PWA_STATUS()});
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')window.PWA_SYNC_NOW()});
   setTimeout(function(){window.PWA_SYNC_NOW()},0);
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){window.PWA_RECONF()});else setTimeout(function(){window.PWA_RECONF()},0);
  }
  if(window.claude&&window.claude.__pwa){listen();return}
  var P='pwa-doc:',PATHS=['app/estado','app/fonemas'],L={},timer=null,busy=false,again=false;
@@ -57,5 +58,12 @@
  var db={doc:doc};
  window.claude={__pwa:true,use:function(n){return Promise.resolve(n==='db'?db:null)}};
  window.PWA_SYNC_NOW=sync;
+ // botão em Mais para trocar o endereço do script ou a senha, sem apagar nada
+ window.PWA_RECONF=function(){
+  var ref=document.getElementById('bk-st');if(!ref||document.getElementById('pwa-reconf'))return;
+  var b=document.createElement('button');b.id='pwa-reconf';b.className='pri';b.textContent='Trocar endereço ou senha';
+  b.onclick=function(){localStorage.setItem('pwa-reconf','1');location.reload()};
+  ref.parentNode.insertBefore(b,ref);
+ };
  listen();
 })();
