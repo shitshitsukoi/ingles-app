@@ -64,17 +64,17 @@
  var KB='pwa-bundle',KV='pwa-bundle-v',lastChk=Date.now();
  function aberta(){return window.__PWA_V||''}
  function temNova(){var v=localStorage.getItem(KV);return !!(aberta()&&v&&v!==aberta()&&localStorage.getItem(KB))}
- function emExercicio(){var p=document.getElementById('player');return !!(p&&p.classList.contains('on'))}
+ function emExercicio(){var p=document.getElementById('player'),a=document.activeElement;return !!(p&&p.classList.contains('on'))||!!(a&&/^(TEXTAREA|INPUT)$/.test(a.tagName))}
  window.PWA_UPD=function(){
   var el=document.getElementById('pwa-upd');
   if(!temNova()||emExercicio()||!document.body){if(el)el.remove();return}
   if(el)return;
   el=document.createElement('div');el.id='pwa-upd';el.setAttribute('role','status');
-  el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:50;display:flex;align-items:center;gap:12px;background:#32312e;color:#f0eee6;border:1px solid #5b9cf5;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px #0008;font:15px/1.3 system-ui,sans-serif;max-width:calc(100% - 24px)';
+  el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:15;display:flex;align-items:center;gap:12px;background:#32312e;color:#f0eee6;border:1px solid #5b9cf5;border-radius:14px;padding:8px 8px 8px 14px;box-shadow:0 6px 20px #0008;font:15px/1.3 system-ui,sans-serif;max-width:calc(100% - 24px)';
   var t=document.createElement('span');t.style.whiteSpace='nowrap';t.textContent='Versão nova pronta.';
   var b=document.createElement('button');b.id='pwa-upd-ok';b.textContent='Atualizar';
   b.style.cssText='flex-shrink:0;white-space:nowrap;margin:0;min-height:40px;padding:6px 16px;border-radius:999px;border:0;background:#5b9cf5;color:#111;font-weight:700;font-size:15px';
-  b.onclick=function(){b.disabled=true;b.textContent='Abrindo…';setTimeout(function(){location.reload()},300)};
+  b.onclick=function(){if(emExercicio()){el.remove();return}b.disabled=true;b.textContent='Abrindo…';setTimeout(function(){location.reload()},300)};
   el.appendChild(t);el.appendChild(b);document.body.appendChild(el);
  };
  window.PWA_CHECK=async function(force){
