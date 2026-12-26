@@ -26,10 +26,10 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(
 var K='pwa-bundle',KV='pwa-bundle-v';
 function cfg(){try{return JSON.parse(localStorage.getItem('pwa-cfg')||'null')}catch(e){return null}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function start(html){
+function start(html,v){
  // se a casca ainda está sendo lida, document.write acrescenta em vez de trocar a página: espera terminar
- if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){start(html)},0)});return}
- var inj='<meta name="theme-color" content="#262624"><link rel="manifest" href="manifest.webmanifest"><script src="pwa-db.js"><\/script><script>window.__PWA=1<\/script>';
+ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){setTimeout(function(){start(html,v)},0)});return}
+ var inj='<meta name="theme-color" content="#262624"><link rel="manifest" href="manifest.webmanifest"><script src="pwa-db.js"><\/script><script>window.__PWA=1;window.__PWA_V='+JSON.stringify(String(v||''))+'<\/script>';
  html=html.replace(/<head([^>]*)>/i,function(m){return m+inj});
  document.open();document.write(html);document.close();
 }
@@ -69,11 +69,11 @@ function setup(erro){
   try{await primeiraSync(c)}catch(e){setup('Ainda não consegui buscar seu progresso no Drive: '+(e.message||e)+' As aulas só abrem depois disso, para nada se perder. Precisa de internet.');return}
  }
  if(html){
-  // abre na hora com a versão guardada; procura atualização em segundo plano (vale na próxima abertura)
+  // abre na hora com a versão guardada; procura atualização em segundo plano. Quando ela termina, o app mostra "Versão nova pronta: Atualizar" (pwa-db.js)
   if(navigator.onLine)baixar(c,v).then(function(j){if(j&&!j.igual&&j.html){localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v)}}).catch(function(){});
-  start(html);return;
+  start(html,v);return;
  }
- try{var j=await baixar(c,'');localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);start(j.html)}
+ try{var j=await baixar(c,'');localStorage.setItem(K,j.html);localStorage.setItem(KV,j.v);start(j.html,j.v)}
  catch(e){setup('Não consegui baixar o app: '+(e.message||e)+' Na primeira vez é preciso internet.')}
 })();
 </script>
